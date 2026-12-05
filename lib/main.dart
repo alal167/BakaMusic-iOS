@@ -66,12 +66,12 @@ class _HomeScreenState extends State<HomeScreen> {
       ..playlists.add(
         Playlist(
           id: 'demo-playlist-1',
-          title: 'Demo playlist',
+          title: '演示歌单',
           tracks: const <Track>[
             Track(
               id: 'demo-track-1',
-              title: 'Demo track — add a real track via a plugin',
-              artist: 'No source bundled',
+              title: '演示歌曲——请通过插件添加真实歌曲',
+              artist: '未内置音源',
             ),
           ],
         ),
@@ -94,7 +94,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _searching = false;
       _searchResults = results;
       _searchNote = _search.lastError ??
-          (results.isEmpty ? 'No results (or no plugin ran).' : null);
+          (results.isEmpty ? '没有结果（或没有插件运行）。' : null);
     });
   }
 
@@ -151,16 +151,16 @@ class _HomeScreenState extends State<HomeScreen> {
         items: const <BottomNavigationBarItem>[
           BottomNavigationBarItem(
             icon: Icon(Icons.library_music),
-            label: 'Library',
+            label: '音乐库',
           ),
-          BottomNavigationBarItem(icon: Icon(Icons.search), label: 'Search'),
+          BottomNavigationBarItem(icon: Icon(Icons.search), label: '搜索'),
           BottomNavigationBarItem(
             icon: Icon(Icons.extension),
-            label: 'Plugins',
+            label: '插件',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.settings),
-            label: 'Settings',
+            label: '设置',
           ),
         ],
       ),
@@ -177,7 +177,7 @@ class _LibraryTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (store.playlists.isEmpty) {
-      return const Center(child: Text('No playlists yet.'));
+      return const Center(child: Text('还没有歌单。'));
     }
     return ListView(
       children: store.playlists
@@ -185,7 +185,7 @@ class _LibraryTab extends StatelessWidget {
             (Playlist playlist) => <Widget>[
               ListTile(
                 title: Text(playlist.title),
-                subtitle: Text('${playlist.tracks.length} tracks'),
+                subtitle: Text('${playlist.tracks.length} 首歌曲'),
               ),
               ...playlist.tracks.map(
                 (Track track) => ListTile(
@@ -230,7 +230,7 @@ class _SearchTab extends StatelessWidget {
           TextField(
             controller: TextEditingController(text: query),
             decoration: const InputDecoration(
-              labelText: 'Search (via installed V2 plugins)',
+              labelText: '通过已安装的 V2 插件搜索',
               border: OutlineInputBorder(),
             ),
             onChanged: onQueryChanged,
@@ -239,7 +239,7 @@ class _SearchTab extends StatelessWidget {
           const SizedBox(height: 12),
           ElevatedButton(
             onPressed: searching ? null : onSearch,
-            child: Text(searching ? 'Searching…' : 'Search'),
+            child: Text(searching ? '搜索中…' : '搜索'),
           ),
           if (note != null) ...<Widget>[
             const SizedBox(height: 12),
@@ -287,13 +287,12 @@ class _PluginsTabState extends State<_PluginsTab> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           const Text(
-            'Install a V2 content plugin by URL. No plugin or music '
-            'source is bundled with this app.',
+            '通过链接安装 V2 内容插件。本应用未内置任何插件或音源。',
           ),
           const SizedBox(height: 12),
           TextField(
             decoration: const InputDecoration(
-              labelText: 'Plugin manifest URL',
+              labelText: '插件 manifest 链接',
               border: OutlineInputBorder(),
             ),
             onChanged: (String value) => _url = value,
@@ -305,13 +304,13 @@ class _PluginsTabState extends State<_PluginsTab> {
                 final dynamic installed =
                     await widget.pluginService.installFromUrl(_url);
                 setState(() {
-                  _status = 'Installed: ${installed.manifest.name}';
+                  _status = '已安装：${installed.manifest.name}';
                 });
               } catch (e) {
-                setState(() => _status = 'Install failed: $e');
+                setState(() => _status = '安装失败：$e');
               }
             },
-            child: const Text('Install plugin'),
+            child: const Text('安装插件'),
           ),
           if (_status != null) ...<Widget>[
             const SizedBox(height: 12),
@@ -319,9 +318,8 @@ class _PluginsTabState extends State<_PluginsTab> {
           ],
           const SizedBox(height: 12),
           const Text(
-            'Note: installing a manifest does not execute plugin code '
-            'yet. The Dart QuickJS / Rust FFI runtime is a stub — see '
-            'README.md.',
+            '注意：安装 manifest 还不会执行插件代码。Dart QuickJS / Rust FFI '
+            '运行环境还是占位，见 README.md。',
             style: TextStyle(color: Colors.grey),
           ),
         ],
@@ -342,11 +340,11 @@ class _SettingsTab extends StatelessWidget {
         children: <Widget>[
           Text('BakaMusic iOS MVP 0.1.0'),
           SizedBox(height: 8),
-          Text('Self-sign / sideload only — no TestFlight, no App Store.'),
+          Text('仅自签 / 侧载，不走 TestFlight 和 App Store。'),
           SizedBox(height: 8),
           Text(
-            'Out of scope for the MVP: MV, Dolby/Atmos, song '
-            'recognition, WebDAV, lock-screen / Picture-in-Picture.',
+            '最小版暂不包含：MV、杜比 / Atmos、识曲、WebDAV、锁屏 / '
+            '画中画。',
           ),
         ],
       ),

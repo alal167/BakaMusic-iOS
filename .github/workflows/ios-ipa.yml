@@ -1,0 +1,110 @@
+# Build an UNSIGNED iOS IPA on GitHub Actions — no Mac needed.
+#
+# Why this exists: the owner has no Mac, so the iOS build cannot run
+# on their own machine. GitHub provides a macOS runner instead.
+# This workflow builds the app WITHOUT code signing and uploads the
+# resulting .ipa as a workflow artifact. The user then downloads the
+# IPA and self-signs it on Windows / iPhone with AltStore or
+# Sideloadly using their own Apple ID (see README.md).
+#
+# SECURITY — nothing sensitive is in this file:
+# - No Apple ID, password, certificate, provisioning profile, or
+#   signing secret is referenced, stored, or needed here.
+# - The build is --no-codesign, so no signing identity is required.
+# - Do NOT add signing secrets to this workflow. If signing is ever
+#   added, it belongs in GitHub Secrets, never in the repo.
+#
+# Trigger: manually (Actions tab -> "Build unsigned iOS IPA" ->
+# Run workflow) or automatically on every push to main.
+
+name: Build unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'ios/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/ios-ipa.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-ipa:
+    name: Build unsigned IPA
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+
+      - name: Show Flutter version
+        run: flutter --version
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Run unit tests
+        run: flutter test
+
+      - name: Generate placeholder app icons
+        # The icon / launch-image PNGs are binary and are not stored in
+        # this repo (the GitHub connector only pushes text files).
+        # Regenerate simple placeholder PNGs at the sizes listed in
+        # each Contents.json so Xcode's asset catalog has files to
+        # compile. Replace them with real artwork later.
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          import json, os
+          from PIL import Image
+          base = "ios/Runner/Assets.xcassets"
+          for imageset in ["AppIcon.appiconset", "LaunchImage.imageset"]:
+              d = os.path.join(base, imageset)
+              with open(os.path.join(d, "Contents.json")) as f:
+                  data = json.load(f)
+              for img in data["images"]:
+                  fn = img.get("filename")
+                  if not fn:
+                      continue
+                  path = os.path.join(d, fn)
+                  if os.path.exists(path):
+                      continue
+                  size = img.get("size", "1024x1024")
+                  w, h = [int(float(x)) for x in size.split("x")]
+                  scale = int(img.get("scale", "1x").rstrip("x") or 1)
+                  Image.new("RGB", (w * scale, h * scale), (37, 99, 235)).save(path)
+                  print(f"generated {path} {w*scale}x{h*scale}")
+          PY
+
+      - name: Build unsigned IPA
+        # --no-codesign: produces an unsigned .ipa under build/ios/ipa/
+        # that the user self-signs afterwards. No Apple Developer
+        # account or certificate is needed for this step.
+        run: flutter build ipa --release --no-codesign
+
+      - name: List built IPA
+        run: ls -lh build/ios/ipa/
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: bakamusic-ios-unsigned-ipa
+          path: build/ios/ipa/*.ipa
+          if-no-files-found: error
+          retention-days: 7

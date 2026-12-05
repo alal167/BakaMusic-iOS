@@ -68,11 +68,24 @@ jobs:
         # Regenerate simple placeholder PNGs at the sizes listed in
         # each Contents.json so Xcode's asset catalog has files to
         # compile. Replace them with real artwork later.
+        # Pure-stdlib PNG writer: no pip install, because the macOS
+        # runner's system Python refuses `pip install pillow`
+        # (externally-managed environment, exit 1).
         run: |
-          python3 -m pip install --quiet pillow
           python3 - <<'PY'
-          import json, os
-          from PIL import Image
+          import json, os, struct, zlib
+          def write_png(path, w, h, rgb):
+              def chunk(typ, data):
+                  c = struct.pack(">I", len(data)) + typ + data
+                  return c + struct.pack(">I", zlib.crc32(typ + data) & 0xffffffff)
+              ihdr = struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)
+              row = b"\x00" + bytes(rgb) * w
+              idat = zlib.compress(row * h)
+              with open(path, "wb") as f:
+                  f.write(b"\x89PNG\r\n\x1a\n")
+                  f.write(chunk(b"IHDR", ihdr))
+                  f.write(chunk(b"IDAT", idat))
+                  f.write(chunk(b"IEND", b""))
           base = "ios/Runner/Assets.xcassets"
           for imageset in ["AppIcon.appiconset", "LaunchImage.imageset"]:
               d = os.path.join(base, imageset)
@@ -88,7 +101,7 @@ jobs:
                   size = img.get("size", "1024x1024")
                   w, h = [int(float(x)) for x in size.split("x")]
                   scale = int(img.get("scale", "1x").rstrip("x") or 1)
-                  Image.new("RGB", (w * scale, h * scale), (37, 99, 235)).save(path)
+                  write_png(path, w * scale, h * scale, (37, 99, 235))
                   print(f"generated {path} {w*scale}x{h*scale}")
           PY
 

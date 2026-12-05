@@ -1,0 +1,36 @@
+name: bakamusic_ios
+description: "BakaMusic iOS MVP — Flutter port of the BakaMusic desktop player (Electron/React/TypeScript). No online music source is bundled; content arrives only through user-installed V2 plugins. Self-sign / sideload only — no TestFlight, no App Store submission."
+# NOTE: this is an MVP skeleton (0.1.0). See README.md for what works vs what is stubbed.
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.5.0
+  flutter: ">=3.24.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Playback — media_kit first (libmpv/FFmpeg, closest to the desktop
+  # libmpv + LibreMPEG core). iOS audio-only native libs.
+  media_kit: ^1.2.6
+  media_kit_libs_ios_audio: ^1.0.0
+
+  # Fallback playback engine — just_audio + AVPlayer on iOS.
+  # Wired as PlayerEngine #2 in lib/player/player_service.dart.
+  # Pinned to 0.9.x so the project still resolves on Dart 3.5 /
+  # Flutter 3.24; 0.10.x needs Dart >= 3.6.
+  just_audio: ^0.9.40
+
+  http: ^1.2.2
+  path_provider: ^2.1.4
+  shared_preferences: ^2.3.2
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
